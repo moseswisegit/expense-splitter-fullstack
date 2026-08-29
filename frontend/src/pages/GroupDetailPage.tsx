@@ -1,12 +1,13 @@
 import { useCallback, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { fetchBalances, fetchExpenses, fetchGroup } from '../api/expenseApi';
+import { fetchBalances, fetchExpenses, fetchGroup, fetchSettlements } from '../api/expenseApi';
 import { BalancesPanel } from '../components/BalancesPanel';
 import { ErrorState } from '../components/ErrorState';
 import { ExpenseForm } from '../components/ExpenseForm';
 import { ExpensesPanel } from '../components/ExpensesPanel';
 import { LoadingState } from '../components/LoadingState';
 import { MembersPanel } from '../components/MembersPanel';
+import { SettlementsPanel } from '../components/SettlementsPanel';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { formatDate } from '../lib/date';
 import { indexMembers } from '../lib/memberStyle';
@@ -26,6 +27,9 @@ export function GroupDetailPage() {
 
   const loadBalances = useCallback(() => fetchBalances(id), [id]);
   const balances = useAsyncData(loadBalances, 'Impossible de calculer les soldes.');
+
+  const loadSettlements = useCallback(() => fetchSettlements(id), [id]);
+  const settlements = useAsyncData(loadSettlements, 'Impossible de calculer les règlements.');
 
   const members = group?.members ?? [];
   const index = useMemo(() => indexMembers(members), [members]);
@@ -79,9 +83,11 @@ export function GroupDetailPage() {
             // La dépense créée est insérée localement à partir du 201, qui
             // contient déjà ses parts calculées par le backend.
             expenses.setData([...(expenses.data ?? []), expense]);
-            // Les soldes, eux, sont recalculés par le serveur : les recalculer
-            // ici ferait diverger l'affichage de la source de vérité.
+            // Soldes et règlements, eux, sont recalculés par le serveur : les
+            // recalculer ici ferait diverger l'affichage de la source de
+            // vérité, et diverger silencieusement.
             balances.refetch();
+            settlements.refetch();
           }}
         />
 
@@ -99,6 +105,14 @@ export function GroupDetailPage() {
           error={balances.error}
           index={index}
           onRetry={balances.refetch}
+        />
+
+        <SettlementsPanel
+          settlements={settlements.data}
+          loading={settlements.loading}
+          error={settlements.error}
+          index={index}
+          onRetry={settlements.refetch}
         />
       </div>
     </div>
