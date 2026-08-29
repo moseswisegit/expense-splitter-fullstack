@@ -60,9 +60,11 @@ export function GroupDetailPage() {
   return (
     <div>
       <header>
+        {/* Marges négatives compensant le rembourrage : la cible tactile fait
+            32 px de haut alors que le lien reste visuellement aligné. */}
         <Link
           to="/"
-          className="inline-flex items-center gap-1 text-sm font-medium text-ink-muted transition-colors hover:text-brand"
+          className="-mx-1.5 -my-1.5 inline-flex items-center gap-1 rounded px-1.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
         >
           <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 fill-current">
             <path d="M12.7 4.3a1 1 0 0 1 0 1.4L8.4 10l4.3 4.3a1 1 0 0 1-1.4 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.4 0Z" />

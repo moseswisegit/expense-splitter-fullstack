@@ -92,6 +92,8 @@ function SettlementRow({
       </span>
 
       <div aria-hidden="true" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {/* La flèche est solidaire du payeur : isolée, elle se retrouvait
+            seule sur sa ligne dès que les noms passaient à la ligne. */}
         <span className="flex min-w-0 items-center gap-2">
           <MemberAvatar
             name={settlement.fromMemberName}
@@ -99,11 +101,10 @@ function SettlementRow({
             size="sm"
           />
           <span className="truncate text-sm font-medium text-ink">{settlement.fromMemberName}</span>
+          <svg viewBox="0 0 24 20" className="h-4 w-5 shrink-0 fill-ink-subtle">
+            <path d="M14.3 3.3a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 0 1-1.4-1.4L17.6 11H4a1 1 0 1 1 0-2h13.6l-3.3-3.3a1 1 0 0 1 0-1.4Z" />
+          </svg>
         </span>
-
-        <svg viewBox="0 0 24 20" className="h-4 w-5 shrink-0 fill-ink-subtle">
-          <path d="M14.3 3.3a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 0 1-1.4-1.4L17.6 11H4a1 1 0 1 1 0-2h13.6l-3.3-3.3a1 1 0 0 1 0-1.4Z" />
-        </svg>
 
         <span className="flex min-w-0 items-center gap-2">
           <MemberAvatar

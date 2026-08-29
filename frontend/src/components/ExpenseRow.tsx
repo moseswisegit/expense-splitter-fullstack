@@ -14,10 +14,13 @@ export function ExpenseRow({ expense, index }: ExpenseRowProps) {
 
   return (
     <li className="px-5 py-4 sm:px-6">
-      <div className="flex items-start gap-3">
+      {/* En petite largeur, le montant passe sous la description plutôt que de
+          la comprimer : à 320 px, lui laisser sa place coupait « Remplacement »
+          en plein milieu du mot. */}
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <MemberAvatar name={payerName} style={index.style(expense.paidByMemberId)} />
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-40">
           <p className="break-words font-medium text-ink">{expense.description}</p>
           <p className="mt-0.5 text-sm text-ink-muted">
             Payé par {payerName}
@@ -28,7 +31,7 @@ export function ExpenseRow({ expense, index }: ExpenseRowProps) {
           </p>
         </div>
 
-        <p className="shrink-0 pt-0.5 font-semibold tabular-nums text-ink">
+        <p className="ml-auto shrink-0 pt-0.5 font-semibold tabular-nums text-ink">
           {formatMoney(expense.amount)}
         </p>
       </div>
@@ -37,7 +40,10 @@ export function ExpenseRow({ expense, index }: ExpenseRowProps) {
           une dépense précise, et dépliée par défaut elle noierait la liste. */}
       {expense.splits.length > 0 && (
         <details className="group mt-2 pl-12">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-sm text-ink-muted transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+          {/* -my-1.5 py-1.5 : la zone cliquable atteint 32 px de haut sans
+              décaler la mise en page. Le texte seul n'en faisait que 20, sous
+              le minimum de 24 px recommandé pour une cible tactile. */}
+          <summary className="-my-1.5 inline-flex cursor-pointer list-none items-center gap-1 rounded py-1.5 text-sm text-ink-muted transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
             <svg
               aria-hidden="true"
               viewBox="0 0 20 20"
