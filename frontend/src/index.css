@@ -23,9 +23,11 @@
     /* Texte, du plus appuyé au plus discret */
     --color-ink: 26 29 28;
     --color-ink-muted: 90 97 95;
-    /* Le ton le plus clair reste à 4,5:1 sur le fond : il sert à des libellés
-       et à des textes de substitution, pas seulement à de la décoration. */
-    --color-ink-subtle: 110 117 114;
+    /* Le ton le plus clair sert à des libellés et à des textes de
+       substitution, pas seulement à de la décoration : il tient donc 4,5:1
+       sur les trois fonds de la palette, et pas seulement sur le plus clair.
+       Mesuré — canvas 4,69:1, surface 5,07:1, surface-muted 4,64:1. */
+    --color-ink-subtle: 105 112 109;
 
     /* Marque */
     --color-brand: 13 106 96;
