@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { fetchGroup } from '../api/expenseApi';
+import { fetchExpenses, fetchGroup } from '../api/expenseApi';
 import { ErrorState } from '../components/ErrorState';
+import { ExpensesPanel } from '../components/ExpensesPanel';
 import { LoadingState } from '../components/LoadingState';
 import { MembersPanel } from '../components/MembersPanel';
 import { useAsyncData } from '../hooks/useAsyncData';
@@ -12,11 +13,14 @@ import { NotFoundPage } from './NotFoundPage';
 export function GroupDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
 
-  const load = useCallback(() => fetchGroup(id), [id]);
+  const loadGroup = useCallback(() => fetchGroup(id), [id]);
   const { data: group, loading, error, errorStatus, refetch, setData } = useAsyncData(
-    load,
+    loadGroup,
     'Impossible de charger ce groupe.',
   );
+
+  const loadExpenses = useCallback(() => fetchExpenses(id), [id]);
+  const expenses = useAsyncData(loadExpenses, 'Impossible de charger les dépenses.');
 
   const members = group?.members ?? [];
   const index = useMemo(() => indexMembers(members), [members]);
@@ -60,6 +64,14 @@ export function GroupDetailPage() {
           // Le membre créé est ajouté localement plutôt que par un rechargement
           // du groupe : la réponse 201 contient déjà tout ce qui manque.
           onMemberAdded={(member) => setData({ ...group, members: [...group.members, member] })}
+        />
+
+        <ExpensesPanel
+          expenses={expenses.data}
+          loading={expenses.loading}
+          error={expenses.error}
+          index={index}
+          onRetry={expenses.refetch}
         />
       </div>
     </div>
