@@ -160,6 +160,31 @@ public class ValidationTests(ExpenseSplitterApiFactory factory) : IClassFixture<
         Assert.DoesNotContain("name", errors.Keys);
     }
 
+    [Fact]
+    public async Task ADuplicateMemberNameIsRefusedWhenCreatingAGroup()
+    {
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/groups",
+            new { name = "Trip", memberNames = new[] { "Alice", "alice" } });
+        var errors = await response.ReadValidationErrorsAsync();
+
+        Assert.Contains("same name", Assert.Single(errors["memberNames"]));
+    }
+
+    [Fact]
+    public async Task ADuplicateMemberNameIsRefusedWhenAddingAMember()
+    {
+        var client = factory.CreateClient();
+        var group = await client.CreateGroupAsync("Trip", "Alice");
+
+        var response = await client.PostAsJsonAsync($"/api/groups/{group.Id}/members", new { name = "ALICE" });
+        var errors = await response.ReadValidationErrorsAsync();
+
+        Assert.Contains("already belongs", Assert.Single(errors["name"]));
+    }
+
     [Theory]
     [InlineData("/api/groups/{0}")]
     [InlineData("/api/groups/{0}/expenses")]
