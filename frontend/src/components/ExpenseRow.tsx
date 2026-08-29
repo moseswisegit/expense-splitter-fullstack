@@ -51,7 +51,8 @@ export function ExpenseRow({ expense, index }: ExpenseRowProps) {
             >
               <path d="M7.3 4.3a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4L11.6 10 7.3 5.7a1 1 0 0 1 0-1.4Z" />
             </svg>
-            Répartition entre {expense.splits.length} membres
+            Répartition entre {expense.splits.length}{' '}
+            {expense.splits.length > 1 ? 'membres' : 'membre'}
           </summary>
 
           <ul className="mt-2 flex flex-col gap-1.5">
