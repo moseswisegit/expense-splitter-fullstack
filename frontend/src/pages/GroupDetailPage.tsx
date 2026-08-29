@@ -13,7 +13,7 @@ export function GroupDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
 
   const load = useCallback(() => fetchGroup(id), [id]);
-  const { data: group, loading, error, errorStatus, refetch } = useAsyncData(
+  const { data: group, loading, error, errorStatus, refetch, setData } = useAsyncData(
     load,
     'Impossible de charger ce groupe.',
   );
@@ -53,7 +53,14 @@ export function GroupDetailPage() {
       </header>
 
       <div className="mt-6 flex flex-col gap-6">
-        <MembersPanel members={group.members} index={index} />
+        <MembersPanel
+          groupId={group.id}
+          members={group.members}
+          index={index}
+          // Le membre créé est ajouté localement plutôt que par un rechargement
+          // du groupe : la réponse 201 contient déjà tout ce qui manque.
+          onMemberAdded={(member) => setData({ ...group, members: [...group.members, member] })}
+        />
       </div>
     </div>
   );

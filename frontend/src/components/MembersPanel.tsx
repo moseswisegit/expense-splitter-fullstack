@@ -1,13 +1,16 @@
 import type { MemberDto } from '../api/types';
 import type { MemberIndex } from '../lib/memberStyle';
+import { AddMemberForm } from './AddMemberForm';
 import { MemberAvatar } from './MemberAvatar';
 
 interface MembersPanelProps {
+  groupId: string;
   members: MemberDto[];
   index: MemberIndex;
+  onMemberAdded: (member: MemberDto) => void;
 }
 
-export function MembersPanel({ members, index }: MembersPanelProps) {
+export function MembersPanel({ groupId, members, index, onMemberAdded }: MembersPanelProps) {
   return (
     <section className="card p-5 sm:p-6">
       <h2 className="card-heading">
@@ -28,6 +31,12 @@ export function MembersPanel({ members, index }: MembersPanelProps) {
           ))}
         </ul>
       )}
+
+      <AddMemberForm
+        groupId={groupId}
+        existingNames={members.map((member) => member.name)}
+        onAdded={onMemberAdded}
+      />
     </section>
   );
 }
