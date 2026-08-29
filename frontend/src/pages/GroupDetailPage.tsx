@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { fetchExpenses, fetchGroup } from '../api/expenseApi';
+import { fetchBalances, fetchExpenses, fetchGroup } from '../api/expenseApi';
+import { BalancesPanel } from '../components/BalancesPanel';
 import { ErrorState } from '../components/ErrorState';
 import { ExpenseForm } from '../components/ExpenseForm';
 import { ExpensesPanel } from '../components/ExpensesPanel';
@@ -22,6 +23,9 @@ export function GroupDetailPage() {
 
   const loadExpenses = useCallback(() => fetchExpenses(id), [id]);
   const expenses = useAsyncData(loadExpenses, 'Impossible de charger les dépenses.');
+
+  const loadBalances = useCallback(() => fetchBalances(id), [id]);
+  const balances = useAsyncData(loadBalances, 'Impossible de calculer les soldes.');
 
   const members = group?.members ?? [];
   const index = useMemo(() => indexMembers(members), [members]);
@@ -71,9 +75,14 @@ export function GroupDetailPage() {
           groupId={group.id}
           members={group.members}
           index={index}
-          // La dépense créée est insérée localement à partir du 201, qui
-          // contient déjà ses parts calculées par le backend.
-          onCreated={(expense) => expenses.setData([...(expenses.data ?? []), expense])}
+          onCreated={(expense) => {
+            // La dépense créée est insérée localement à partir du 201, qui
+            // contient déjà ses parts calculées par le backend.
+            expenses.setData([...(expenses.data ?? []), expense]);
+            // Les soldes, eux, sont recalculés par le serveur : les recalculer
+            // ici ferait diverger l'affichage de la source de vérité.
+            balances.refetch();
+          }}
         />
 
         <ExpensesPanel
@@ -82,6 +91,14 @@ export function GroupDetailPage() {
           error={expenses.error}
           index={index}
           onRetry={expenses.refetch}
+        />
+
+        <BalancesPanel
+          balances={balances.data}
+          loading={balances.loading}
+          error={balances.error}
+          index={index}
+          onRetry={balances.refetch}
         />
       </div>
     </div>
