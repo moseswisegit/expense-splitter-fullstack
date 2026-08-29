@@ -35,7 +35,9 @@ public static class DebtSimplifier
     /// </para>
     /// </remarks>
     /// <param name="balances">
-    /// The net balance of each member, typically from <see cref="BalanceCalculator.Calculate"/>.
+    /// The net balance of each member, typically from
+    /// <see cref="BalanceCalculator.Calculate(IEnumerable{Expense})"/> or
+    /// <see cref="BalanceCalculator.Calculate(Group, IEnumerable{Expense})"/>.
     /// A member may appear only once, and the balances must add up to zero.
     /// </param>
     /// <returns>

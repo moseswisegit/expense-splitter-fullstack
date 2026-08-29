@@ -136,6 +136,87 @@ public class BalanceCalculatorTests
         Assert.Throws<ArgumentNullException>(() => BalanceCalculator.Calculate(null!));
     }
 
+    [Fact]
+    public void Calculate_ForAGroup_GivesAZeroBalanceToAMemberWithoutAnyExpense()
+    {
+        var group = GroupOf(Alice, Bob, Carol, Dave);
+        // Dave took part in nothing: he neither paid nor owes anything.
+        var expenses = new[] { Expense.SplitEqually("Dinner", 90m, Alice, [Alice, Bob, Carol]) };
+
+        var balances = BalanceCalculator.Calculate(group, expenses);
+
+        Assert.Equal(0m, BalanceOf(balances, Dave));
+    }
+
+    [Fact]
+    public void Calculate_ForAGroup_ReturnsOneBalancePerMemberInMembershipOrder()
+    {
+        var group = GroupOf(Alice, Bob, Carol, Dave);
+        var expenses = new[] { Expense.SplitEqually("Dinner", 90m, Alice, [Alice, Bob, Carol]) };
+
+        var balances = BalanceCalculator.Calculate(group, expenses);
+
+        Assert.Equal([Alice, Bob, Carol, Dave], balances.Select(balance => balance.MemberId));
+    }
+
+    [Fact]
+    public void Calculate_ForAGroupWithoutExpenses_ReturnsEveryMemberAtZero()
+    {
+        var group = GroupOf(Alice, Bob);
+
+        var balances = BalanceCalculator.Calculate(group, []);
+
+        Assert.Equal(2, balances.Count);
+        Assert.All(balances, balance => Assert.Equal(0m, balance.Amount));
+    }
+
+    [Fact]
+    public void Calculate_ForAGroup_KeepsTheAmountsOfTheExpenseOnlyOverload()
+    {
+        var group = GroupOf(Alice, Bob, Carol, Dave);
+        var expenses = new[]
+        {
+            Expense.SplitEqually("Dinner", 90m, Alice, [Alice, Bob, Carol]),
+            Expense.SplitEqually("Taxi", 60m, Bob, [Alice, Bob, Carol]),
+        };
+
+        var balances = BalanceCalculator.Calculate(group, expenses);
+
+        foreach (var expected in BalanceCalculator.Calculate(expenses))
+        {
+            Assert.Equal(expected.Amount, BalanceOf(balances, expected.MemberId));
+        }
+    }
+
+    [Fact]
+    public void Calculate_ForAGroup_KeepsSomeoneWhoIsNotAMemberSoTheBalancesStillCancelOut()
+    {
+        // Dave is not in the group but shows up in an expense; dropping him would leave the
+        // balances short of zero, which DebtSimplifier rejects outright.
+        var group = GroupOf(Alice, Bob);
+        var expenses = new[] { Expense.SplitEqually("Dinner", 90m, Alice, [Alice, Bob, Dave]) };
+
+        var balances = BalanceCalculator.Calculate(group, expenses);
+
+        Assert.Equal([Alice, Bob, Dave], balances.Select(balance => balance.MemberId));
+        Assert.Equal(0m, balances.Sum(balance => balance.Amount));
+    }
+
+    [Fact]
+    public void Calculate_ForAGroup_RejectsANullGroup()
+    {
+        Assert.Throws<ArgumentNullException>(() => BalanceCalculator.Calculate(null!, []));
+    }
+
+    [Fact]
+    public void Calculate_ForAGroup_RejectsANullExpenseSequence()
+    {
+        Assert.Throws<ArgumentNullException>(() => BalanceCalculator.Calculate(GroupOf(Alice), null!));
+    }
+
+    private static Group GroupOf(params Guid[] memberIds) =>
+        new(Guid.NewGuid(), "Trip", memberIds.Select(id => new Member(id, $"Member {id:N}")));
+
     private static decimal BalanceOf(IReadOnlyList<MemberBalance> balances, Guid memberId) =>
         balances.Single(balance => balance.MemberId == memberId).Amount;
 }

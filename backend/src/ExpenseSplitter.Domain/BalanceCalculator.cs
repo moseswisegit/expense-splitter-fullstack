@@ -49,4 +49,41 @@ public static class BalanceCalculator
 
         return [.. order.Select(memberId => new MemberBalance(memberId, amounts[memberId]))];
     }
+
+    /// <summary>
+    /// Computes each member's net balance, listing every member of the group.
+    /// </summary>
+    /// <remarks>
+    /// Same computation as <see cref="Calculate(IEnumerable{Expense})"/>, only the roster is wider:
+    /// a member who took part in nothing is reported at zero rather than left out, which is what a
+    /// screen showing the whole group needs. Members come out in membership order.
+    /// <para>
+    /// Anyone named by an expense without belonging to the group is still reported, after the
+    /// members. Dropping them would leave the balances short of zero and
+    /// <see cref="DebtSimplifier.Simplify"/> would refuse the result, so a stale membership surfaces
+    /// as an unexpected member rather than as a rejected settlement.
+    /// </para>
+    /// </remarks>
+    /// <param name="group">The group whose members must all be reported.</param>
+    /// <param name="expenses">The expenses to take into account. May be empty.</param>
+    /// <returns>One balance per group member, followed by any non-member named by an expense.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="group"/> or <paramref name="expenses"/> is <see langword="null"/>.
+    /// </exception>
+    public static IReadOnlyList<MemberBalance> Calculate(Group group, IEnumerable<Expense> expenses)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+
+        var calculated = Calculate(expenses);
+        var byMember = calculated.ToDictionary(balance => balance.MemberId);
+        var memberIds = group.Members.Select(member => member.Id).ToHashSet();
+
+        return
+        [
+            .. group.Members.Select(member => byMember.TryGetValue(member.Id, out var balance)
+                ? balance
+                : new MemberBalance(member.Id, 0m)),
+            .. calculated.Where(balance => !memberIds.Contains(balance.MemberId)),
+        ];
+    }
 }
