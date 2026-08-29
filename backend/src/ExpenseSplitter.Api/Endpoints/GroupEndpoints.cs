@@ -60,7 +60,10 @@ public static class GroupEndpoints
         }
         catch (ArgumentException exception)
         {
-            return TypedResults.ValidationProblem(DomainErrors.ToValidationErrors(exception, field: "name"));
+            // The field is derived rather than forced: by this point a blank member name has already
+            // been caught above, so "name" can only be the group's, while a rule about the roster as
+            // a whole — two members sharing a name — belongs to memberNames.
+            return TypedResults.ValidationProblem(DomainErrors.ToValidationErrors(exception));
         }
 
         var record = group.ToRecord(clock.GetUtcNow());
@@ -115,6 +118,13 @@ public static class GroupEndpoints
         try
         {
             member = Member.Create(request.Name!);
+
+            // The record is written directly below, but the join still goes through the domain
+            // group: that is what holds the rules about who may join — no repeated identifier, no
+            // repeated name — and skipping it would let this endpoint accept what creating the same
+            // group in one call would refuse. The rebuilt group is only a checkpoint, so it is
+            // discarded once it has had its say.
+            record.ToDomain().AddMember(member);
         }
         catch (ArgumentException exception)
         {

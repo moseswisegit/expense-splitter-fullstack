@@ -182,12 +182,115 @@ public class ExpenseTests
     }
 
     [Fact]
+    public void Constructor_AcceptsTheLargestSupportedAmount()
+    {
+        var expense = new Expense(
+            Guid.NewGuid(),
+            "Villa",
+            Expense.MaximumAmount,
+            Alice,
+            [new ExpenseSplit(Alice, Expense.MaximumAmount)]);
+
+        Assert.Equal(999_999_999.99m, expense.Amount);
+    }
+
+    [Fact]
+    public void Constructor_RejectsTheFirstCentAboveTheLargestSupportedAmount()
+    {
+        var overTheLimit = Expense.MaximumAmount + 0.01m;
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => new Expense(Guid.NewGuid(), "Villa", overTheLimit, Alice, [new ExpenseSplit(Alice, overTheLimit)]));
+
+        Assert.Equal("amount", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_RefusesAnAmountThatWouldOverflowTheCentConversionInsteadOfThrowingOverflow()
+    {
+        // Converting to cents multiplies by 100, so anything past long.MaxValue / 100 used to blow
+        // up with an OverflowException, which the API reports as a 500 rather than a bad request.
+        var pastTheCentConversion = (decimal)long.MaxValue / 100m + 1m;
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => new Expense(
+                Guid.NewGuid(),
+                "Villa",
+                pastTheCentConversion,
+                Alice,
+                [new ExpenseSplit(Alice, pastTheCentConversion)]));
+
+        Assert.Equal("amount", exception.ParamName);
+    }
+
+    [Fact]
+    public void SplitEqually_AcceptsTheLargestSupportedAmount()
+    {
+        var expense = Expense.SplitEqually("Villa", Expense.MaximumAmount, Alice, [Alice, Bob, Carol]);
+
+        Assert.Equal(Expense.MaximumAmount, expense.Splits.Sum(split => split.Share));
+    }
+
+    [Fact]
+    public void SplitEqually_RejectsTheFirstCentAboveTheLargestSupportedAmount()
+    {
+        var exception = Assert.Throws<ArgumentException>(
+            () => Expense.SplitEqually("Villa", Expense.MaximumAmount + 0.01m, Alice, [Alice, Bob, Carol]));
+
+        Assert.Equal("amount", exception.ParamName);
+    }
+
+    [Fact]
+    public void SplitEqually_RefusesAnAmountThatWouldOverflowTheCentConversionInsteadOfThrowingOverflow()
+    {
+        // This is the exact input that used to escape as an unhandled OverflowException.
+        var pastTheCentConversion = (decimal)long.MaxValue / 100m + 1m;
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => Expense.SplitEqually("Villa", pastTheCentConversion, Alice, [Alice, Bob, Carol]));
+
+        Assert.Equal("amount", exception.ParamName);
+    }
+
+    [Fact]
     public void Constructor_RejectsASubCentAmount()
     {
         var exception = Assert.Throws<ArgumentException>(
             () => new Expense(Guid.NewGuid(), "Dinner", 10.005m, Alice, [new ExpenseSplit(Alice, 10.005m)]));
 
         Assert.Equal("amount", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_AcceptsADescriptionExactlyAtTheLengthLimit()
+    {
+        var description = new string('a', Expense.MaximumDescriptionLength);
+
+        var expense = new Expense(Guid.NewGuid(), description, 90m, Alice, [new ExpenseSplit(Alice, 90m)]);
+
+        Assert.Equal(500, expense.Description.Length);
+    }
+
+    [Fact]
+    public void Constructor_RejectsADescriptionOneCharacterOverTheLengthLimit()
+    {
+        var description = new string('a', Expense.MaximumDescriptionLength + 1);
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => new Expense(Guid.NewGuid(), description, 90m, Alice, [new ExpenseSplit(Alice, 90m)]));
+
+        Assert.Equal("description", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_MeasuresTheDescriptionLengthAfterTrimming()
+    {
+        // The trimmed description is what gets stored, so it is what the limit applies to.
+        var padded = $"  {new string('a', Expense.MaximumDescriptionLength)}  ";
+
+        var expense = new Expense(Guid.NewGuid(), padded, 90m, Alice, [new ExpenseSplit(Alice, 90m)]);
+
+        Assert.Equal(Expense.MaximumDescriptionLength, expense.Description.Length);
     }
 
     [Fact]

@@ -6,6 +6,16 @@ namespace ExpenseSplitter.Domain;
 public sealed class Member
 {
     /// <summary>
+    /// The longest a member name may be, matching the column width declared for it in storage.
+    /// </summary>
+    /// <remarks>
+    /// The width was declared on the column but never enforced: SQLite ignores a length constraint,
+    /// so a name of any size was accepted and stored. Enforcing it here rather than in the API keeps
+    /// the rule where the other name rules already live, and applies it to every caller.
+    /// </remarks>
+    public const int MaximumNameLength = 200;
+
+    /// <summary>
     /// Creates a member with an explicit identity, typically when rehydrating from storage.
     /// </summary>
     /// <param name="id">The member identifier. Must not be <see cref="Guid.Empty"/>.</param>
@@ -23,8 +33,17 @@ public sealed class Member
             throw new ArgumentException("A member name cannot be blank.", nameof(name));
         }
 
+        var trimmed = name.Trim();
+
+        if (trimmed.Length > MaximumNameLength)
+        {
+            throw new ArgumentException(
+                $"A member name cannot exceed {MaximumNameLength} characters.",
+                nameof(name));
+        }
+
         Id = id;
-        Name = name.Trim();
+        Name = trimmed;
     }
 
     /// <summary>The member identifier.</summary>
