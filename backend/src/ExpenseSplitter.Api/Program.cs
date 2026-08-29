@@ -1,4 +1,5 @@
 using ExpenseSplitter.Api.Endpoints;
+using ExpenseSplitter.Api.Errors;
 using ExpenseSplitter.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -12,6 +13,7 @@ builder.Services.AddOpenApi();
 // Turns the framework's bare status-code responses into RFC 7807 problem details, so a client
 // gets the same shape whether the API refused the request or the routing layer did.
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
 builder.Services.AddDbContext<ExpenseSplitterDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("ExpenseSplitter")));
@@ -27,6 +29,10 @@ builder.Services.AddCors(options => options.AddPolicy(
         .AllowAnyMethod()));
 
 var app = builder.Build();
+
+// Sits inside the developer exception page, so a domain rejection is answered here even in
+// development, while a genuine fault still travels out to be reported in full.
+app.UseExceptionHandler();
 
 app.UseCors(FrontendCorsPolicy);
 
