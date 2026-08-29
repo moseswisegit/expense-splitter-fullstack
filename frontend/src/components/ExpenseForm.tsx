@@ -1,20 +1,36 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { ApiError, createExpense } from '../api/expenseApi';
-import type { ExpenseDto, MemberDto } from '../api/types';
-import { formatCents, parseMoney, splitEvenly, toMoneyString } from '../lib/money';
+import type { ExpenseDto, MemberDto, SplitType } from '../api/types';
+import type { MemberIndex } from '../lib/memberStyle';
+import { formatCents, parseMoney, splitEvenly, sumCents, toMoneyString } from '../lib/money';
+import { CustomSplitEditor, type SplitBalance } from './CustomSplitEditor';
 import { MoneyInput } from './MoneyInput';
+import { SplitTypeChoice } from './SplitTypeChoice';
 import { Spinner } from './Spinner';
 
 interface ExpenseFormProps {
   groupId: string;
   members: MemberDto[];
+  index: MemberIndex;
   onCreated: (expense: ExpenseDto) => void;
 }
 
-export function ExpenseForm({ groupId, members, onCreated }: ExpenseFormProps) {
+/**
+ * Lit une part saisie. Un champ vide vaut zéro — laisser une ligne vide est
+ * la façon naturelle de dire « cette personne ne participe pas » — tandis
+ * qu'une saisie illisible rend null et bloque l'envoi.
+ */
+function parseShare(raw: string | undefined): number | null {
+  const text = (raw ?? '').trim();
+  return text === '' ? 0 : parseMoney(text);
+}
+
+export function ExpenseForm({ groupId, members, index, onCreated }: ExpenseFormProps) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [paidBy, setPaidBy] = useState('');
+  const [splitType, setSplitType] = useState<SplitType>('equal');
+  const [shares, setShares] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -23,12 +39,48 @@ export function ExpenseForm({ groupId, members, onCreated }: ExpenseFormProps) {
   // Un montant en cours de frappe (« 12, ») ne doit pas être signalé comme
   // faux : l'erreur ne s'affiche qu'une fois le champ non vide et illisible.
   const amountInvalid = amount.trim() !== '' && (amountCents === null || amountCents <= 0);
-  const canSubmit =
-    trimmedDescription !== '' && amountCents !== null && amountCents > 0 && paidBy !== '';
+
+  const balance = useMemo<SplitBalance>(() => {
+    const parsed = members.map((member) => parseShare(shares[member.id]));
+    const hasInvalidShare = parsed.some((share) => share === null || share < 0);
+    const allocated = sumCents(parsed.map((share) => share ?? 0));
+
+    return {
+      allocated,
+      remainder: (amountCents ?? 0) - allocated,
+      hasInvalidShare,
+    };
+  }, [members, shares, amountCents]);
+
+  const amountReady = amountCents !== null && amountCents > 0;
+  // En parts personnalisées, l'écart doit être exactement nul : le backend
+  // refuserait la dépense, et un écart d'un centime resterait invisible si
+  // l'on ne comparait pas en centimes entiers.
+  const splitsReady =
+    splitType === 'equal' || (!balance.hasInvalidShare && amountReady && balance.remainder === 0);
+  const canSubmit = trimmedDescription !== '' && amountReady && paidBy !== '' && splitsReady;
+
+  function distributeEvenly() {
+    if (amountCents === null || amountCents <= 0) return;
+    const even = splitEvenly(amountCents, members.length);
+    setShares(
+      Object.fromEntries(members.map((member, rank) => [member.id, toMoneyString(even[rank])])),
+    );
+  }
+
+  function chooseSplitType(next: SplitType) {
+    setSplitType(next);
+    // Passer en personnalisé sur des champs vides obligerait à tout saisir
+    // pour un ajustement d'une seule part : on préremplit avec le partage
+    // égal, qui est le point de départ de tout ajustement.
+    if (next === 'custom' && amountCents !== null && amountCents > 0) {
+      distributeEvenly();
+    }
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!canSubmit || submitting) return;
+    if (!canSubmit || submitting || amountCents === null) return;
 
     setSubmitting(true);
     setError(null);
@@ -40,12 +92,24 @@ export function ExpenseForm({ groupId, members, onCreated }: ExpenseFormProps) {
         // attend « 12.50 ».
         amount: toMoneyString(amountCents),
         paidByMemberId: paidBy,
-        splitType: 'equal',
+        splitType,
+        ...(splitType === 'custom'
+          ? {
+              // Les parts nulles sont omises : elles désignent quelqu'un qui
+              // ne participe pas à cette dépense, pas une part de zéro.
+              customSplits: members
+                .map((member) => ({ memberId: member.id, cents: parseShare(shares[member.id]) ?? 0 }))
+                .filter((split) => split.cents !== 0)
+                .map((split) => ({ memberId: split.memberId, share: toMoneyString(split.cents) })),
+            }
+          : {}),
       });
 
       onCreated(expense);
       setDescription('');
       setAmount('');
+      setShares({});
+      setSplitType('equal');
     } catch (cause) {
       setError(
         cause instanceof ApiError
@@ -71,8 +135,11 @@ export function ExpenseForm({ groupId, members, onCreated }: ExpenseFormProps) {
   const descriptionError = error?.fieldError('description');
   const amountError = error?.fieldError('amount');
   const payerError = error?.fieldError('paidByMemberId');
+  const splitsError = error?.fieldError('customSplits');
   const generalError =
-    error && !descriptionError && !amountError && !payerError ? error.message : null;
+    error && !descriptionError && !amountError && !payerError && !splitsError
+      ? error.message
+      : null;
 
   return (
     <form onSubmit={handleSubmit} className="card p-5 sm:p-6" noValidate>
@@ -142,6 +209,25 @@ export function ExpenseForm({ groupId, members, onCreated }: ExpenseFormProps) {
             {payerError && <p className="field-error">{payerError}</p>}
           </div>
         </div>
+
+        <SplitTypeChoice value={splitType} disabled={submitting} onChange={chooseSplitType} />
+
+        {splitType === 'custom' && (
+          <CustomSplitEditor
+            members={members}
+            index={index}
+            shares={shares}
+            balance={balance}
+            amountCents={amountCents}
+            disabled={submitting}
+            onChange={(memberId, value) =>
+              setShares((previous) => ({ ...previous, [memberId]: value }))
+            }
+            onDistributeEvenly={distributeEvenly}
+          />
+        )}
+
+        {splitsError && <p className="field-error">{splitsError}</p>}
       </div>
 
       {generalError && (

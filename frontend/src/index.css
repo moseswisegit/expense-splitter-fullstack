@@ -94,8 +94,4 @@
     @apply btn border border-border-strong bg-surface text-ink hover:bg-surface-muted
       disabled:text-ink-subtle;
   }
-
-  .btn-ghost {
-    @apply btn px-2.5 text-ink-muted hover:bg-surface-muted hover:text-ink disabled:text-ink-subtle;
-  }
 }

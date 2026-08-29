@@ -70,6 +70,7 @@ export function GroupDetailPage() {
         <ExpenseForm
           groupId={group.id}
           members={group.members}
+          index={index}
           // La dépense créée est insérée localement à partir du 201, qui
           // contient déjà ses parts calculées par le backend.
           onCreated={(expense) => expenses.setData([...(expenses.data ?? []), expense])}
