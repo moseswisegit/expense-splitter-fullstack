@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { errorMessage } from '../api/expenseApi';
+import { ApiError, errorMessage } from '../api/expenseApi';
 
 export interface AsyncData<T> {
   data: T | null;
   loading: boolean;
   error: string | null;
+  /**
+   * Statut HTTP de l'échec, pour les écrans qui traitent un cas à part — un
+   * 404 sur un groupe mérite autre chose qu'un bandeau « Réessayer », puisque
+   * réessayer ne le fera pas apparaître.
+   */
+  errorStatus: number | null;
   /** Relance la requête, pour le bouton « Réessayer » d'un état d'erreur. */
   refetch: () => void;
   /** Écrit la donnée localement, après une création qui la rend caduque. */
@@ -26,6 +32,7 @@ export function useAsyncData<T>(load: () => Promise<T>, fallbackMessage: string)
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
@@ -34,13 +41,16 @@ export function useAsyncData<T>(load: () => Promise<T>, fallbackMessage: string)
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setErrorStatus(null);
 
     load()
       .then((value) => {
         if (!cancelled) setData(value);
       })
       .catch((cause: unknown) => {
-        if (!cancelled) setError(errorMessage(cause, fallbackMessage));
+        if (cancelled) return;
+        setError(errorMessage(cause, fallbackMessage));
+        setErrorStatus(cause instanceof ApiError ? cause.status : null);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -53,5 +63,5 @@ export function useAsyncData<T>(load: () => Promise<T>, fallbackMessage: string)
 
   const refetch = useCallback(() => setReloadToken((token) => token + 1), []);
 
-  return { data, loading, error, refetch, setData };
+  return { data, loading, error, errorStatus, refetch, setData };
 }

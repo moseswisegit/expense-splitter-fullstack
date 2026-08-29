@@ -1,12 +1,60 @@
-import { useParams } from 'react-router-dom';
+import { useCallback, useMemo } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { fetchGroup } from '../api/expenseApi';
+import { ErrorState } from '../components/ErrorState';
+import { LoadingState } from '../components/LoadingState';
+import { MembersPanel } from '../components/MembersPanel';
+import { useAsyncData } from '../hooks/useAsyncData';
+import { formatDate } from '../lib/date';
+import { indexMembers } from '../lib/memberStyle';
+import { NotFoundPage } from './NotFoundPage';
 
 export function GroupDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id = '' } = useParams<{ id: string }>();
+
+  const load = useCallback(() => fetchGroup(id), [id]);
+  const { data: group, loading, error, errorStatus, refetch } = useAsyncData(
+    load,
+    'Impossible de charger ce groupe.',
+  );
+
+  const members = group?.members ?? [];
+  const index = useMemo(() => indexMembers(members), [members]);
+
+  if (loading) {
+    return <LoadingState label="Chargement du groupe…" />;
+  }
+
+  // Réessayer ne fera pas apparaître un groupe qui n'existe pas : on renvoie
+  // vers l'accueil plutôt que de proposer une action sans effet.
+  if (errorStatus === 404) {
+    return <NotFoundPage />;
+  }
+
+  if (error || !group) {
+    return <ErrorState message={error ?? 'Groupe introuvable.'} onRetry={refetch} />;
+  }
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-ink">Groupe</h1>
-      <p className="mt-1 text-sm text-ink-muted">Identifiant : {id}</p>
+      <header>
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1 text-sm font-medium text-ink-muted transition-colors hover:text-brand"
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 fill-current">
+            <path d="M12.7 4.3a1 1 0 0 1 0 1.4L8.4 10l4.3 4.3a1 1 0 0 1-1.4 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.4 0Z" />
+          </svg>
+          Mes groupes
+        </Link>
+
+        <h1 className="mt-2 break-words text-2xl font-bold tracking-tight text-ink">{group.name}</h1>
+        <p className="mt-1 text-sm text-ink-muted">Créé le {formatDate(group.createdAt)}</p>
+      </header>
+
+      <div className="mt-6 flex flex-col gap-6">
+        <MembersPanel members={group.members} index={index} />
+      </div>
     </div>
   );
 }
