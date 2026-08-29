@@ -75,6 +75,29 @@ describe('erreurs de validation ASP.NET Core', () => {
     expect(error.fieldError('description')).toBeUndefined();
   });
 
+  it('rattache une clé indexée de collection à son champ', async () => {
+    // Formes réellement renvoyées par l'API sur une répartition personnalisée.
+    const indexed = new ApiError('…', 400, {
+      'customSplits[1].memberId': ['A member identifier must be a GUID.'],
+    });
+    expect(indexed.fieldError('customSplits')).toBe('A member identifier must be a GUID.');
+
+    const share = new ApiError('…', 400, {
+      'customSplits[0].share': ['A share must be a plain decimal number.'],
+    });
+    expect(share.fieldError('customSplits')).toBe('A share must be a plain decimal number.');
+
+    const flat = new ApiError('…', 400, {
+      customSplits: ['A custom split needs at least one share.'],
+    });
+    expect(flat.fieldError('customSplits')).toBe('A custom split needs at least one share.');
+  });
+
+  it('ne confond pas deux champs dont l’un préfixe l’autre', async () => {
+    const error = new ApiError('…', 400, { amountPaid: ['Non.'] });
+    expect(error.fieldError('amount')).toBeUndefined();
+  });
+
   it('se rabat sur le statut quand le corps d’erreur est vide ou illisible', async () => {
     stubFetch({
       ok: false,

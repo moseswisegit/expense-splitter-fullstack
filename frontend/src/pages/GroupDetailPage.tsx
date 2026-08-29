@@ -40,7 +40,16 @@ export function GroupDetailPage() {
 
   // Réessayer ne fera pas apparaître un groupe qui n'existe pas : on renvoie
   // vers l'accueil plutôt que de proposer une action sans effet.
-  if (errorStatus === 404) {
+  //
+  // Les sous-ressources répondent 404 — et non 200 avec une liste vide —
+  // quand le groupe n'existe pas. Un 404 sur l'une d'elles signifie donc la
+  // même chose que sur le groupe lui-même, y compris si le groupe disparaît
+  // entre les quatre requêtes, qui partent en parallèle. Les traiter comme
+  // des pannes de section afficherait trois bandeaux d'erreur sur la page
+  // d'un groupe qui n'existe plus.
+  const groupIsGone = [errorStatus, expenses.errorStatus, balances.errorStatus, settlements.errorStatus].includes(404);
+
+  if (groupIsGone) {
     return <NotFoundPage />;
   }
 

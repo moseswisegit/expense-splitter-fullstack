@@ -30,14 +30,24 @@ export class ApiError extends Error {
   }
 
   /**
-   * Premier message concernant un champ, quelle que soit la casse employée
-   * par le backend : ASP.NET Core renvoie « Amount » là où le corps de la
-   * requête portait « amount ».
+   * Premier message concernant un champ.
+   *
+   * La comparaison ignore la casse — ASP.NET Core peut renvoyer « Amount »
+   * là où le corps portait « amount » — et accepte les clés indexées que
+   * produit la validation d'une collection : une erreur signalée sous
+   * « customSplits[1].memberId » concerne bien le champ « customSplits », et
+   * la chercher à l'identique ne la trouverait jamais. Elle s'afficherait
+   * alors dans le bandeau général, loin de l'éditeur de parts qui est le seul
+   * endroit où l'on peut la corriger.
    */
   fieldError(field: string): string | undefined {
-    const key = Object.keys(this.fieldErrors).find(
-      (candidate) => candidate.toLowerCase() === field.toLowerCase(),
-    );
+    const wanted = field.toLowerCase();
+    const key = Object.keys(this.fieldErrors).find((candidate) => {
+      const lowered = candidate.toLowerCase();
+      return (
+        lowered === wanted || lowered.startsWith(`${wanted}[`) || lowered.startsWith(`${wanted}.`)
+      );
+    });
     return key ? this.fieldErrors[key][0] : undefined;
   }
 }
