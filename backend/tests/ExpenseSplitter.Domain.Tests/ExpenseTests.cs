@@ -262,6 +262,38 @@ public class ExpenseTests
     }
 
     [Fact]
+    public void Constructor_AcceptsADescriptionExactlyAtTheLengthLimit()
+    {
+        var description = new string('a', Expense.MaximumDescriptionLength);
+
+        var expense = new Expense(Guid.NewGuid(), description, 90m, Alice, [new ExpenseSplit(Alice, 90m)]);
+
+        Assert.Equal(500, expense.Description.Length);
+    }
+
+    [Fact]
+    public void Constructor_RejectsADescriptionOneCharacterOverTheLengthLimit()
+    {
+        var description = new string('a', Expense.MaximumDescriptionLength + 1);
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => new Expense(Guid.NewGuid(), description, 90m, Alice, [new ExpenseSplit(Alice, 90m)]));
+
+        Assert.Equal("description", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_MeasuresTheDescriptionLengthAfterTrimming()
+    {
+        // The trimmed description is what gets stored, so it is what the limit applies to.
+        var padded = $"  {new string('a', Expense.MaximumDescriptionLength)}  ";
+
+        var expense = new Expense(Guid.NewGuid(), padded, 90m, Alice, [new ExpenseSplit(Alice, 90m)]);
+
+        Assert.Equal(Expense.MaximumDescriptionLength, expense.Description.Length);
+    }
+
+    [Fact]
     public void Constructor_RejectsAnEmptyPayer()
     {
         var exception = Assert.Throws<ArgumentException>(

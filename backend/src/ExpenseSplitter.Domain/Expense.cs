@@ -26,6 +26,15 @@ public sealed class Expense
     /// </remarks>
     public const decimal MaximumAmount = 999_999_999.99m;
 
+    /// <summary>
+    /// The longest a description may be, matching the column width declared for it in storage.
+    /// </summary>
+    /// <remarks>
+    /// The width was declared on the column but never enforced: SQLite ignores a length constraint,
+    /// so a description of any size was accepted and stored.
+    /// </remarks>
+    public const int MaximumDescriptionLength = 500;
+
     private readonly List<ExpenseSplit> _splits;
 
     /// <summary>
@@ -57,6 +66,15 @@ public sealed class Expense
         if (string.IsNullOrWhiteSpace(description))
         {
             throw new ArgumentException("An expense description cannot be blank.", nameof(description));
+        }
+
+        var trimmedDescription = description.Trim();
+
+        if (trimmedDescription.Length > MaximumDescriptionLength)
+        {
+            throw new ArgumentException(
+                $"An expense description cannot exceed {MaximumDescriptionLength} characters.",
+                nameof(description));
         }
 
         ValidateAmount(amount);
@@ -95,7 +113,7 @@ public sealed class Expense
         }
 
         Id = id;
-        Description = description.Trim();
+        Description = trimmedDescription;
         Amount = amount;
         PaidByMemberId = paidByMemberId;
     }

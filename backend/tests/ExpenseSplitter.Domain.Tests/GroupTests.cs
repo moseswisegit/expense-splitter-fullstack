@@ -36,6 +36,26 @@ public class GroupTests
     }
 
     [Fact]
+    public void Constructor_AcceptsANameExactlyAtTheLengthLimit()
+    {
+        var name = new string('a', Group.MaximumNameLength);
+
+        var group = new Group(Guid.NewGuid(), name, []);
+
+        Assert.Equal(200, group.Name.Length);
+    }
+
+    [Fact]
+    public void Constructor_RejectsANameOneCharacterOverTheLengthLimit()
+    {
+        var name = new string('a', Group.MaximumNameLength + 1);
+
+        var exception = Assert.Throws<ArgumentException>(() => new Group(Guid.NewGuid(), name, []));
+
+        Assert.Equal("name", exception.ParamName);
+    }
+
+    [Fact]
     public void Constructor_RejectsDuplicateMembers()
     {
         var alice = Member.Create("Alice");

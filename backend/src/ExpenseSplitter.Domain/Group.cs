@@ -9,6 +9,15 @@ namespace ExpenseSplitter.Domain;
 /// </remarks>
 public sealed class Group
 {
+    /// <summary>
+    /// The longest a group name may be, matching the column width declared for it in storage.
+    /// </summary>
+    /// <remarks>
+    /// The width was declared on the column but never enforced: SQLite ignores a length constraint,
+    /// so a name of any size was accepted and stored.
+    /// </remarks>
+    public const int MaximumNameLength = 200;
+
     private readonly List<Member> _members;
 
     /// <summary>
@@ -35,6 +44,15 @@ public sealed class Group
             throw new ArgumentException("A group name cannot be blank.", nameof(name));
         }
 
+        var trimmed = name.Trim();
+
+        if (trimmed.Length > MaximumNameLength)
+        {
+            throw new ArgumentException(
+                $"A group name cannot exceed {MaximumNameLength} characters.",
+                nameof(name));
+        }
+
         _members = [.. members];
 
         if (_members.Select(member => member.Id).Distinct().Count() != _members.Count)
@@ -43,7 +61,7 @@ public sealed class Group
         }
 
         Id = id;
-        Name = name.Trim();
+        Name = trimmed;
     }
 
     /// <summary>The group identifier.</summary>

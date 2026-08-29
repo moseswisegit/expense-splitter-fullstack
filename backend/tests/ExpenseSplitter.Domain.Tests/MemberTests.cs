@@ -41,6 +41,37 @@ public class MemberTests
     }
 
     [Fact]
+    public void Constructor_AcceptsANameExactlyAtTheLengthLimit()
+    {
+        var name = new string('a', Member.MaximumNameLength);
+
+        var member = new Member(Guid.NewGuid(), name);
+
+        Assert.Equal(200, member.Name.Length);
+    }
+
+    [Fact]
+    public void Constructor_RejectsANameOneCharacterOverTheLengthLimit()
+    {
+        var name = new string('a', Member.MaximumNameLength + 1);
+
+        var exception = Assert.Throws<ArgumentException>(() => new Member(Guid.NewGuid(), name));
+
+        Assert.Equal("name", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_MeasuresTheLengthAfterTrimming()
+    {
+        // The trimmed name is what gets stored, so it is what the limit applies to.
+        var padded = $"  {new string('a', Member.MaximumNameLength)}  ";
+
+        var member = new Member(Guid.NewGuid(), padded);
+
+        Assert.Equal(Member.MaximumNameLength, member.Name.Length);
+    }
+
+    [Fact]
     public void Create_AssignsANewNonEmptyId()
     {
         var first = Member.Create("Alice");
