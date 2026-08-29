@@ -62,7 +62,7 @@ public static class DebtSimplifier
         if (snapshot.Sum(balance => balance.Amount) != 0m)
         {
             throw new ArgumentException(
-                "Balances must add up to zero: every euro owed is a euro owed to someone.",
+                "Balances must add up to zero: what one member owes, another is owed.",
                 nameof(balances));
         }
 
