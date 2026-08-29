@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { fetchExpenses, fetchGroup } from '../api/expenseApi';
 import { ErrorState } from '../components/ErrorState';
+import { ExpenseForm } from '../components/ExpenseForm';
 import { ExpensesPanel } from '../components/ExpensesPanel';
 import { LoadingState } from '../components/LoadingState';
 import { MembersPanel } from '../components/MembersPanel';
@@ -64,6 +65,14 @@ export function GroupDetailPage() {
           // Le membre créé est ajouté localement plutôt que par un rechargement
           // du groupe : la réponse 201 contient déjà tout ce qui manque.
           onMemberAdded={(member) => setData({ ...group, members: [...group.members, member] })}
+        />
+
+        <ExpenseForm
+          groupId={group.id}
+          members={group.members}
+          // La dépense créée est insérée localement à partir du 201, qui
+          // contient déjà ses parts calculées par le backend.
+          onCreated={(expense) => expenses.setData([...(expenses.data ?? []), expense])}
         />
 
         <ExpensesPanel
