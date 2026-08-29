@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, errorMessage } from '../api/expenseApi';
 
 export interface AsyncData<T> {
@@ -35,17 +35,33 @@ export function useAsyncData<T>(load: () => Promise<T>, fallbackMessage: string)
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
+  /*
+   * Compteur d'écritures locales. Il s'incrémente à chaque appel de setData
+   * par un écran, et une requête en vol retient la valeur qu'il avait à son
+   * départ : si elle a changé au retour, c'est qu'une écriture locale est
+   * intervenue entre-temps et la réponse est périmée.
+   *
+   * Sans cela, le GET initial d'une liste peut revenir après l'insertion de
+   * l'élément que l'utilisateur vient de créer, et le réécraser avec la liste
+   * d'avant. L'élément existe alors côté serveur mais a disparu de l'écran.
+   *
+   * Un ref et non un state : il est lu et écrit dans l'effet sans devoir en
+   * déclencher un nouveau.
+   */
+  const writeGeneration = useRef(0);
+
   useEffect(() => {
     // Une réponse arrivée après démontage — ou après un changement de groupe —
     // ne doit pas écraser l'état courant.
     let cancelled = false;
+    const generation = writeGeneration.current;
     setLoading(true);
     setError(null);
     setErrorStatus(null);
 
     load()
       .then((value) => {
-        if (!cancelled) setData(value);
+        if (!cancelled && writeGeneration.current === generation) setData(value);
       })
       .catch((cause: unknown) => {
         if (cancelled) return;
@@ -63,5 +79,13 @@ export function useAsyncData<T>(load: () => Promise<T>, fallbackMessage: string)
 
   const refetch = useCallback(() => setReloadToken((token) => token + 1), []);
 
-  return { data, loading, error, errorStatus, refetch, setData };
+  // Une écriture locale périme la requête éventuellement en vol. refetch()
+  // reste prioritaire : il relance l'effet, qui repart de la génération
+  // courante et acceptera donc sa propre réponse.
+  const writeData = useCallback((value: T) => {
+    writeGeneration.current += 1;
+    setData(value);
+  }, []);
+
+  return { data, loading, error, errorStatus, refetch, setData: writeData };
 }

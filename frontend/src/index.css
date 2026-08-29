@@ -23,9 +23,11 @@
     /* Texte, du plus appuyé au plus discret */
     --color-ink: 26 29 28;
     --color-ink-muted: 90 97 95;
-    /* Le ton le plus clair reste à 4,5:1 sur le fond : il sert à des libellés
-       et à des textes de substitution, pas seulement à de la décoration. */
-    --color-ink-subtle: 110 117 114;
+    /* Le ton le plus clair sert à des libellés et à des textes de
+       substitution, pas seulement à de la décoration : il tient donc 4,5:1
+       sur les trois fonds de la palette, et pas seulement sur le plus clair.
+       Mesuré — canvas 4,69:1, surface 5,07:1, surface-muted 4,64:1. */
+    --color-ink-subtle: 105 112 109;
 
     /* Marque */
     --color-brand: 13 106 96;
@@ -86,8 +88,16 @@
       disabled:cursor-not-allowed;
   }
 
+  /* Désactivé, le libellé passe en ink-muted et non ink-subtle : 3,85:1 au
+     lieu de 3,08:1. C'est le bouton d'action principal de chaque formulaire,
+     et son libellé dit ce qui se passera une fois la saisie complète — il
+     doit rester lisible pendant qu'on remplit le champ qui le débloquera.
+     Le fond reste border-strong : l'éclaircir porterait le texte à 4,97:1
+     mais ramènerait le bouton à 1,28:1 contre la carte blanche, où il ne se
+     distinguerait plus du fond. Un aplat gris sans couleur de marque, avec
+     cursor-not-allowed, se lit déjà comme inactif. */
   .btn-primary {
-    @apply btn bg-brand text-white hover:bg-brand-strong disabled:bg-border-strong disabled:text-ink-subtle;
+    @apply btn bg-brand text-white hover:bg-brand-strong disabled:bg-border-strong disabled:text-ink-muted;
   }
 
   .btn-secondary {
