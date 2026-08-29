@@ -37,6 +37,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapGroupEndpoints();
+app.MapExpenseEndpoints();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
