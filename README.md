@@ -119,3 +119,22 @@ palette étant en outre choisie pour rester lisible en deutéranopie.
 depuis le serveur après l'ajout d'une dépense plutôt que recalculés localement,
 pour que l'affichage ne puisse pas diverger silencieusement de la source de
 vérité.
+
+## Limites connues
+
+Ce projet est une démo de portfolio, pas un service destiné à être déployé
+tel quel. En particulier :
+
+- **Aucune authentification.** `GET /api/groups` liste tous les groupes de la
+  base sans restriction — n'importe qui avec l'URL voit tout. Pas de notion
+  d'utilisateur ni de propriétaire de groupe.
+- **Aucune pagination.** `GET /api/groups` et les listes de dépenses renvoient
+  l'intégralité des lignes ; correct pour une démo locale, pas pour un usage
+  réel avec beaucoup de données.
+- **Messages de validation en anglais.** Le domaine (`ExpenseSplitter.Domain`)
+  écrit ses messages d'erreur en anglais (convention du code) ; l'interface
+  est en français. Un message de validation non anticipé par le client
+  s'affichera donc tel quel, en anglais, sous le champ concerné.
+- **Montant maximal d'une dépense : 999 999 999,99.** Au-delà, la création est
+  rejetée en 400 (le domaine borne le montant pour rester dans une plage de
+  centimes représentable en entier 64 bits).
