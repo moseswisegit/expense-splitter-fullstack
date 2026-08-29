@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { fetchGroups } from '../api/expenseApi';
+import { CreateGroupForm } from '../components/CreateGroupForm';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { GroupCard } from '../components/GroupCard';
@@ -7,6 +9,7 @@ import { LoadingState } from '../components/LoadingState';
 import { useAsyncData } from '../hooks/useAsyncData';
 
 export function HomePage() {
+  const navigate = useNavigate();
   const load = useCallback(() => fetchGroups(), []);
   const { data: groups, loading, error, refetch } = useAsyncData(
     load,
@@ -22,7 +25,15 @@ export function HomePage() {
         </p>
       </header>
 
+      <section className="mt-6">
+        {/* Créer un groupe mène toujours à y ajouter une dépense : on ouvre
+            directement le groupe plutôt que de revenir à la liste. */}
+        <CreateGroupForm onCreated={(group) => navigate(`/groups/${group.id}`)} />
+      </section>
+
       <section className="mt-8">
+        <h2 className="card-heading mb-3">Groupes existants</h2>
+
         {loading && <LoadingState label="Chargement de vos groupes…" />}
 
         {!loading && error && <ErrorState message={error} onRetry={refetch} />}
