@@ -68,6 +68,69 @@ public class GroupTests
     }
 
     [Fact]
+    public void Constructor_RejectsTwoMembersSharingAName()
+    {
+        var exception = Assert.Throws<ArgumentException>(
+            () => new Group(Guid.NewGuid(), "Trip", [Member.Create("Alice"), Member.Create("Alice")]));
+
+        Assert.Equal("members", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData("alice")]
+    [InlineData("ALICE")]
+    [InlineData("AlIcE")]
+    [InlineData("  Alice  ")]
+    public void Constructor_RejectsTwoMembersWhoseNamesOnlyDifferByCaseOrPadding(string secondName)
+    {
+        var exception = Assert.Throws<ArgumentException>(
+            () => new Group(Guid.NewGuid(), "Trip", [Member.Create("Alice"), Member.Create(secondName)]));
+
+        Assert.Equal("members", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_AcceptsNamesThatDifferByMoreThanCase()
+    {
+        var group = new Group(Guid.NewGuid(), "Trip", [Member.Create("Jose"), Member.Create("José")]);
+
+        Assert.Equal(2, group.Members.Count);
+    }
+
+    [Fact]
+    public void AddMember_RejectsANameAlreadyInTheGroup()
+    {
+        var group = Group.Create("Trip", Member.Create("Alice"));
+
+        var exception = Assert.Throws<ArgumentException>(() => group.AddMember(Member.Create("Alice")));
+
+        Assert.Equal("member", exception.ParamName);
+        Assert.Single(group.Members);
+    }
+
+    [Theory]
+    [InlineData("alice")]
+    [InlineData("ALICE")]
+    public void AddMember_RejectsANameThatOnlyDiffersByCase(string name)
+    {
+        var group = Group.Create("Trip", Member.Create("Alice"));
+
+        var exception = Assert.Throws<ArgumentException>(() => group.AddMember(Member.Create(name)));
+
+        Assert.Equal("member", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddMember_AcceptsADistinctName()
+    {
+        var group = Group.Create("Trip", Member.Create("Alice"));
+
+        group.AddMember(Member.Create("Bob"));
+
+        Assert.Equal(2, group.Members.Count);
+    }
+
+    [Fact]
     public void Constructor_CopiesTheSourceCollection()
     {
         var members = new List<Member> { Member.Create("Alice") };
