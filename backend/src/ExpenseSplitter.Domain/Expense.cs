@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ExpenseSplitter.Domain;
 
 /// <summary>
@@ -11,6 +13,19 @@ namespace ExpenseSplitter.Domain;
 /// </remarks>
 public sealed class Expense
 {
+    /// <summary>
+    /// The largest amount a single expense may carry, just under one billion.
+    /// </summary>
+    /// <remarks>
+    /// Amounts are converted to a whole number of cents, both to spread an expense evenly and to
+    /// store it, so anything past <see cref="long.MaxValue"/> / 100 used to fail as an
+    /// <see cref="OverflowException"/> — a crash rather than a refusal, which the API surfaces as a
+    /// 500. The ceiling is set well below that machine limit and on a round figure instead: a group
+    /// splitting a restaurant bill has no use for a billion, so a number that large is a typo or an
+    /// attack, and it deserves the same plain refusal as any other bad input.
+    /// </remarks>
+    public const decimal MaximumAmount = 999_999_999.99m;
+
     private readonly List<ExpenseSplit> _splits;
 
     /// <summary>
@@ -18,7 +33,10 @@ public sealed class Expense
     /// </summary>
     /// <param name="id">The expense identifier. Must not be <see cref="Guid.Empty"/>.</param>
     /// <param name="description">What the money was spent on. Must not be blank; surrounding whitespace is trimmed.</param>
-    /// <param name="amount">The amount paid. Must be positive and expressed in whole cents.</param>
+    /// <param name="amount">
+    /// The amount paid. Must be positive, expressed in whole cents, and at most
+    /// <see cref="MaximumAmount"/>.
+    /// </param>
     /// <param name="paidByMemberId">The member who advanced the money. Must not be <see cref="Guid.Empty"/>.</param>
     /// <param name="splits">
     /// How the amount is spread over the members. Must not be empty, must not name the same member
@@ -41,15 +59,7 @@ public sealed class Expense
             throw new ArgumentException("An expense description cannot be blank.", nameof(description));
         }
 
-        if (amount <= 0m)
-        {
-            throw new ArgumentException("An expense amount must be positive.", nameof(amount));
-        }
-
-        if (!IsWholeCents(amount))
-        {
-            throw new ArgumentException("An expense amount must be expressed in whole cents.", nameof(amount));
-        }
+        ValidateAmount(amount);
 
         if (paidByMemberId == Guid.Empty)
         {
@@ -114,7 +124,10 @@ public sealed class Expense
     /// shares therefore add up to the amount exactly, whatever the participant count.
     /// </remarks>
     /// <param name="description">What the money was spent on.</param>
-    /// <param name="amount">The amount paid. Must be positive and expressed in whole cents.</param>
+    /// <param name="amount">
+    /// The amount paid. Must be positive, expressed in whole cents, and at most
+    /// <see cref="MaximumAmount"/>.
+    /// </param>
     /// <param name="paidByMemberId">The member who advanced the money.</param>
     /// <param name="participantIds">The members sharing the expense. Must not be empty nor contain duplicates.</param>
     /// <returns>The new expense.</returns>
@@ -140,15 +153,9 @@ public sealed class Expense
             throw new ArgumentException("A participant cannot be listed twice.", nameof(participantIds));
         }
 
-        if (amount <= 0m)
-        {
-            throw new ArgumentException("An expense amount must be positive.", nameof(amount));
-        }
-
-        if (!IsWholeCents(amount))
-        {
-            throw new ArgumentException("An expense amount must be expressed in whole cents.", nameof(amount));
-        }
+        // The amount is checked here as well as in the constructor: SpreadOverCents runs first, as
+        // an argument to the constructor call, and it is the step that would overflow.
+        ValidateAmount(amount);
 
         return new Expense(Guid.NewGuid(), description, amount, paidByMemberId, SpreadOverCents(amount, participants));
     }
@@ -157,7 +164,10 @@ public sealed class Expense
     /// Creates an expense split over explicit shares.
     /// </summary>
     /// <param name="description">What the money was spent on.</param>
-    /// <param name="amount">The amount paid. Must be positive and expressed in whole cents.</param>
+    /// <param name="amount">
+    /// The amount paid. Must be positive, expressed in whole cents, and at most
+    /// <see cref="MaximumAmount"/>.
+    /// </param>
     /// <param name="paidByMemberId">The member who advanced the money.</param>
     /// <param name="splits">The shares, which must add up to <paramref name="amount"/>.</param>
     /// <returns>The new expense.</returns>
@@ -182,6 +192,36 @@ public sealed class Expense
 
         return participants.Select((participant, index) =>
             new ExpenseSplit(participant, (baseCents + (index < leftoverCents ? 1 : 0)) / 100m));
+    }
+
+    /// <summary>
+    /// Checks that an amount is money this domain can carry, and refuses it in plain terms if not.
+    /// </summary>
+    /// <remarks>
+    /// Shares need no ceiling of their own: they are non-negative and add up to the amount, so each
+    /// one is bounded by <see cref="MaximumAmount"/> as soon as the amount is.
+    /// </remarks>
+    private static void ValidateAmount(decimal amount)
+    {
+        if (amount <= 0m)
+        {
+            throw new ArgumentException("An expense amount must be positive.", nameof(amount));
+        }
+
+        if (!IsWholeCents(amount))
+        {
+            throw new ArgumentException("An expense amount must be expressed in whole cents.", nameof(amount));
+        }
+
+        if (amount > MaximumAmount)
+        {
+            throw new ArgumentException(
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    "An expense amount cannot exceed {0:N2}.",
+                    MaximumAmount),
+                nameof(amount));
+        }
     }
 
     /// <summary>
