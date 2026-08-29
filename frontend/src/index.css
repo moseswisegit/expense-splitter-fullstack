@@ -1,3 +1,101 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Jetons de design. Toute couleur, ombre et rayon de l'application vient
+ * d'ici : les composants n'écrivent jamais une valeur brute, ils passent par
+ * les utilitaires Tailwind adossés à ces variables (bg-surface, text-ink…).
+ *
+ * Les couleurs sont stockées en composantes RVB séparées, sans fonction
+ * rgb(), parce que Tailwind y injecte lui-même l'opacité : c'est ce qui
+ * rend « bg-brand/10 » possible sur un jeton.
+ */
+@layer base {
+  :root {
+    /* Fonds et séparateurs */
+    --color-canvas: 246 246 244;
+    --color-surface: 255 255 255;
+    --color-surface-muted: 245 245 242;
+    --color-border: 228 228 222;
+    --color-border-strong: 202 202 194;
+
+    /* Texte, du plus appuyé au plus discret */
+    --color-ink: 26 29 28;
+    --color-ink-muted: 90 97 95;
+    /* Le ton le plus clair reste à 4,5:1 sur le fond : il sert à des libellés
+       et à des textes de substitution, pas seulement à de la décoration. */
+    --color-ink-subtle: 110 117 114;
+
+    /* Marque */
+    --color-brand: 13 106 96;
+    --color-brand-strong: 9 79 71;
+    --color-brand-soft: 226 241 238;
+
+    /* Créditeur : on lui a trop pris, le groupe lui doit */
+    --color-credit: 12 110 86;
+    --color-credit-soft: 224 243 235;
+
+    /* Débiteur : il doit au groupe */
+    --color-debit: 168 76 12;
+    --color-debit-soft: 253 238 225;
+
+    /* Erreurs et destruction */
+    --color-danger: 178 40 44;
+    --color-danger-soft: 253 232 232;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-border bg-surface shadow-card;
+  }
+
+  .card-heading {
+    @apply text-sm font-semibold uppercase tracking-wide text-ink-muted;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+
+  .field-input {
+    @apply w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-ink
+      placeholder:text-ink-subtle
+      focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25
+      disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-subtle;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-sm text-danger;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold
+      transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2
+      focus-visible:ring-offset-canvas
+      disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand text-white hover:bg-brand-strong disabled:bg-border-strong disabled:text-ink-subtle;
+  }
+
+  .btn-secondary {
+    @apply btn border border-border-strong bg-surface text-ink hover:bg-surface-muted
+      disabled:text-ink-subtle;
+  }
+
+  .btn-ghost {
+    @apply btn px-2.5 text-ink-muted hover:bg-surface-muted hover:text-ink disabled:text-ink-subtle;
+  }
+}
