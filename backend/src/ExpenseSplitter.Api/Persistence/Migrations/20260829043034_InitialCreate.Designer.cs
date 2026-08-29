@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ExpenseSplitter.Api.Persistence.Migrations
 {
     [DbContext(typeof(ExpenseSplitterDbContext))]
-    [Migration("20260829042318_InitialCreate")]
+    [Migration("20260829043034_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -23,14 +23,13 @@ namespace ExpenseSplitter.Api.Persistence.Migrations
             modelBuilder.Entity("ExpenseSplitter.Api.Persistence.ExpenseRecord", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
                     b.Property<long>("Amount")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -72,11 +71,10 @@ namespace ExpenseSplitter.Api.Persistence.Migrations
             modelBuilder.Entity("ExpenseSplitter.Api.Persistence.GroupRecord", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -91,7 +89,6 @@ namespace ExpenseSplitter.Api.Persistence.Migrations
             modelBuilder.Entity("ExpenseSplitter.Api.Persistence.MemberRecord", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("GroupId")
