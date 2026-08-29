@@ -88,8 +88,16 @@
       disabled:cursor-not-allowed;
   }
 
+  /* Désactivé, le libellé passe en ink-muted et non ink-subtle : 3,85:1 au
+     lieu de 3,08:1. C'est le bouton d'action principal de chaque formulaire,
+     et son libellé dit ce qui se passera une fois la saisie complète — il
+     doit rester lisible pendant qu'on remplit le champ qui le débloquera.
+     Le fond reste border-strong : l'éclaircir porterait le texte à 4,97:1
+     mais ramènerait le bouton à 1,28:1 contre la carte blanche, où il ne se
+     distinguerait plus du fond. Un aplat gris sans couleur de marque, avec
+     cursor-not-allowed, se lit déjà comme inactif. */
   .btn-primary {
-    @apply btn bg-brand text-white hover:bg-brand-strong disabled:bg-border-strong disabled:text-ink-subtle;
+    @apply btn bg-brand text-white hover:bg-brand-strong disabled:bg-border-strong disabled:text-ink-muted;
   }
 
   .btn-secondary {
